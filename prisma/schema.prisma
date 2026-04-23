@@ -1,0 +1,103 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(VIEWER)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+enum Role {
+  ADMIN
+  VIEWER
+  OPERATOR
+}
+
+model Metric {
+  id        String   @id @default(cuid())
+  type      String   // e.g. "CPU", "Memory", "Disk", "Network"
+  value     Float
+  timestamp DateTime @default(now())
+}
+
+model AlertRule {
+  id        String   @id @default(cuid())
+  name      String
+  condition String   // JSON string or structured format
+  status    String   // "ACTIVE", "DISABLED"
+  severity  Severity @default(MEDIUM)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  Alert     Alert[]
+}
+
+model Alert {
+  id          String   @id @default(cuid())
+  ruleId      String
+  rule        AlertRule @relation(fields: [ruleId], references: [id])
+  status      String   // "TRIGGERED", "RESOLVED"
+  severity    Severity
+  triggeredAt DateTime @default(now())
+  resolvedAt  DateTime?
+}
+
+model Incident {
+  id         String   @id @default(cuid())
+  title      String
+  severity   Severity
+  status     IncidentStatus @default(OPEN)
+  source     String
+  rootCause  String?
+  notes      String?
+  owner      String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+enum Severity {
+  CRITICAL
+  HIGH
+  MEDIUM
+  LOW
+  INFO
+}
+
+enum IncidentStatus {
+  OPEN
+  INVESTIGATING
+  MITIGATED
+  RESOLVED
+}
+
+model SecurityEvent {
+  id        String   @id @default(cuid())
+  type      String   // e.g. "Failed Login", "Port Scan"
+  ip        String?
+  severity  Severity
+  timestamp DateTime @default(now())
+}
+
+model AutoHealLog {
+  id        String   @id @default(cuid())
+  action    String
+  result    String   // "SUCCESS", "FAILED"
+  timestamp DateTime @default(now())
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actor     String
+  action    String
+  metadata  String?  // JSON string
+  timestamp DateTime @default(now())
+}
